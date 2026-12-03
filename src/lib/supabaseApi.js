@@ -1,4 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
 import { getClientFingerprint } from './security';
 
 const normalizeSupabaseUrl = (url) =>
@@ -52,10 +51,13 @@ const ensureSupabaseConfigured = () => {
   }
 };
 
-export const getSupabaseClient = () => {
+// supabase-js (realtime, auth…) is only needed by the guestbook wall and the
+// info page, so it is fetched on first use instead of shipping with the page.
+export const getSupabaseClient = async () => {
   ensureSupabaseConfigured();
 
   if (!supabaseClient) {
+    const { createClient } = await import('@supabase/supabase-js');
     supabaseClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: {
         persistSession: false,

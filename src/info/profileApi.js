@@ -28,7 +28,8 @@ const cleanLinks = (links) =>
 export async function fetchPublicProfile() {
   if (!isSupabaseConfigured()) return fallbackProfile;
 
-  const { data, error } = await getSupabaseClient()
+  const supabase = await getSupabaseClient();
+  const { data, error } = await supabase
     .from('public_profile')
     .select('full_name, headline, bio, website_url, email, whatsapp_url, location, links')
     .eq('id', 'primary')

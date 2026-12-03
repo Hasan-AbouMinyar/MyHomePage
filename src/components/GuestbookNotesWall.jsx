@@ -156,7 +156,7 @@ const StickyNote = ({ note, index, wallRef, onMove }) => {
       whileDrag={{ scale: 1.04, rotate: 0, zIndex: 30 }}
       onDragEnd={handleDragEnd}
       onDoubleClick={(event) => event.stopPropagation()}
-      className="absolute left-0 top-0 z-10 h-[clamp(7rem,34vw,10rem)] w-[clamp(7rem,34vw,10rem)] touch-none cursor-grab select-none overflow-hidden rounded-[6px] p-3 shadow-lg active:cursor-grabbing sm:h-44 sm:w-44 sm:p-4"
+      className="absolute left-0 top-0 z-10 h-[clamp(7rem,34vw,10rem)] w-[clamp(7rem,34vw,10rem)] touch-none cursor-grab select-none overflow-hidden rounded-[10px] p-3 shadow-[0_14px_28px_-14px_rgba(0,0,0,0.35)] active:cursor-grabbing sm:h-44 sm:w-44 sm:p-4"
       style={{ x, y, backgroundColor: note.color }}
     >
       <p className="relative z-10 h-full whitespace-pre-wrap break-words text-xs font-semibold leading-4 text-zinc-800 sm:text-sm sm:leading-5">
@@ -170,6 +170,7 @@ const StickyNote = ({ note, index, wallRef, onMove }) => {
 const GuestbookNotesWall = () => {
   const { t } = useLanguage();
   const wallRef = useRef(null);
+  const sectionRef = useRef(null);
   const [notes, setNotes] = useState([]);
   const [composer, setComposer] = useState(null);
   const [draft, setDraft] = useState({ content: '', color: DEFAULT_NOTE_COLOR });
@@ -188,10 +189,35 @@ const GuestbookNotesWall = () => {
     }
 
     let isMounted = true;
-    const supabase = getSupabaseClient();
+    let supabase = null;
+    let channel = null;
 
-    const fetchNotes = async () => {
+    const start = async () => {
       setLoading(true);
+      try {
+        supabase = await getSupabaseClient();
+      } catch {
+        if (isMounted) {
+          setMessageKey('guestbook.loadError');
+          setLoading(false);
+        }
+        return;
+      }
+      if (!isMounted) return;
+
+      // One query for the whole wall, then live inserts/moves over one channel.
+      channel = supabase
+        .channel('guestbook_notes_wall')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'guestbook_notes' }, (payload) => {
+          setNotes((currentNotes) => upsertNote(currentNotes, payload.new));
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'guestbook_notes' }, (payload) => {
+          setNotes((currentNotes) => upsertNote(currentNotes, payload.new));
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') setRealtimeReady(true);
+        });
+
       const { data, error } = await supabase
         .from('guestbook_notes')
         .select(selectColumns)
@@ -210,33 +236,26 @@ const GuestbookNotesWall = () => {
       setLoading(false);
     };
 
-    fetchNotes();
-
-    const channel = supabase
-      .channel('guestbook_notes_wall')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'guestbook_notes' },
-        (payload) => {
-          setNotes((currentNotes) => upsertNote(currentNotes, payload.new));
+    // The wall (and the Supabase client it needs) wakes up only as the
+    // visitor approaches it, so the first paint never waits on it.
+    const section = sectionRef.current;
+    let observer = null;
+    if (section && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          start();
         }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'guestbook_notes' },
-        (payload) => {
-          setNotes((currentNotes) => upsertNote(currentNotes, payload.new));
-        }
-      )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          setRealtimeReady(true);
-        }
-      });
+      }, { rootMargin: '1200px 0px' });
+      observer.observe(section);
+    } else {
+      start();
+    }
 
     return () => {
       isMounted = false;
-      supabase.removeChannel(channel);
+      observer?.disconnect();
+      if (supabase && channel) supabase.removeChannel(channel);
     };
   }, []);
 
@@ -284,7 +303,7 @@ const GuestbookNotesWall = () => {
     setMessageKey('');
 
     try {
-      const supabase = getSupabaseClient();
+      const supabase = await getSupabaseClient();
       const wall = wallRef.current;
       const wallRect = wall?.getBoundingClientRect();
       const noteSize = getResponsiveNoteSize();
@@ -325,7 +344,7 @@ const GuestbookNotesWall = () => {
     );
 
     try {
-      const supabase = getSupabaseClient();
+      const supabase = await getSupabaseClient();
       const { error } = await supabase
         .from('guestbook_notes')
         .update({ x_position: xPosition, y_position: yPosition })
@@ -339,38 +358,29 @@ const GuestbookNotesWall = () => {
   };
 
   return (
-    <section
-      id="guestbook"
-      className="min-h-screen bg-zinc-50 py-16 text-zinc-900 transition-colors duration-300 dark:bg-zinc-950 dark:text-white sm:py-28"
-    >
-      <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+    <section id="guestbook" ref={sectionRef} className="bg-page py-24 text-page-fg md:py-32">
+      <div className="container mx-auto max-w-6xl px-5 sm:px-6">
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              {t('guestbook.eyebrow')}
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
+            <h2 className="font-display text-[clamp(2.2rem,5vw,4rem)] font-extrabold uppercase leading-[0.95] tracking-[-0.04em] text-page-fg rtl:normal-case rtl:leading-[1.3] rtl:tracking-normal">
               {t('guestbook.title')}
             </h2>
-            <p className="mt-4 text-sm leading-6 text-zinc-600 dark:text-zinc-400 sm:text-base">
-              {t('guestbook.subtitle')}
-            </p>
+            <p className="mt-4 text-[15px] leading-7 text-page-muted md:text-base">{t('guestbook.subtitle')}</p>
           </div>
 
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <p className="inline-flex items-center gap-2 text-[13px] font-medium text-page-muted">
+              <span aria-hidden="true" className={`h-1.5 w-1.5 rotate-45 ${realtimeReady ? 'bg-signal' : 'bg-page-rule'}`} />
+              {realtimeReady ? t('guestbook.live') : t('guestbook.connecting')}
+            </p>
             <button
               type="button"
               onClick={handleMobileAddNote}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 md:hidden"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-page-fg px-5 text-sm font-semibold text-page transition-transform hover:-translate-y-0.5"
             >
-              <FaPlus className="h-3.5 w-3.5" />
+              <FaPlus className="h-3 w-3" />
               {t('guestbook.addNote')}
             </button>
-
-            <div className="flex items-center gap-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-              <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.14)]" />
-              {realtimeReady ? t('guestbook.live') : t('guestbook.connecting')}
-            </div>
           </div>
         </div>
 
@@ -378,19 +388,19 @@ const GuestbookNotesWall = () => {
           ref={wallRef}
           onDoubleClick={handleCanvasDoubleClick}
           aria-label={t('guestbook.canvasLabel')}
-          className="relative min-h-[440px] overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:min-h-[620px]"
+          className="relative mt-10 min-h-[460px] overflow-hidden rounded-[28px] bg-page-soft sm:min-h-[600px] md:mt-12"
         >
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(113,113,122,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.12)_1px,transparent_1px)] bg-[size:32px_32px]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(var(--page-fg)/0.13)_1px,transparent_1px)] [background-size:24px_24px]" />
 
           {loading && (
-            <div className="absolute inset-0 z-20 grid place-items-center bg-white/80 text-sm font-medium text-zinc-500 backdrop-blur-sm dark:bg-zinc-900/80 dark:text-zinc-400">
+            <div className="absolute inset-0 z-20 grid place-items-center bg-page-soft/80 text-sm font-medium text-page-muted">
               {t('guestbook.loading')}
             </div>
           )}
 
           {!loading && notes.length === 0 && (
             <div className="pointer-events-none absolute inset-0 z-0 grid place-items-center px-6 text-center">
-              <p className="max-w-sm text-sm font-medium leading-6 text-zinc-400 dark:text-zinc-500">
+              <p className="max-w-sm text-[15px] font-medium leading-7 text-page-muted">
                 {t('guestbook.empty')}
               </p>
             </div>
@@ -417,17 +427,17 @@ const GuestbookNotesWall = () => {
                 transition={{ type: 'spring', stiffness: 420, damping: 28 }}
                 onSubmit={handlePostNote}
                 onDoubleClick={(event) => event.stopPropagation()}
-                className="absolute z-40 w-[calc(100%-2rem)] max-w-72 rounded-lg border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-zinc-950"
+                className="absolute z-40 w-[calc(100%-2rem)] max-w-72 rounded-2xl bg-page p-4 shadow-[0_24px_48px_-20px_rgba(0,0,0,0.35)]"
                 style={{ left: composer.x, top: composer.y }}
               >
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <label htmlFor="guestbook-note" className="text-sm font-semibold text-zinc-900 dark:text-white">
+                  <label htmlFor="guestbook-note" className="text-sm font-semibold text-page-fg">
                     {t('guestbook.form.message')}
                   </label>
                   <button
                     type="button"
                     onClick={() => setComposer(null)}
-                    className="grid h-8 w-8 place-items-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"
+                    className="grid h-8 w-8 place-items-center rounded-full text-page-muted transition-colors hover:bg-page-soft hover:text-page-fg"
                     aria-label={t('guestbook.form.cancel')}
                     title={t('guestbook.form.cancel')}
                   >
@@ -444,7 +454,7 @@ const GuestbookNotesWall = () => {
                     setDraft((currentDraft) => ({ ...currentDraft, content: event.target.value }))
                   }
                   placeholder={t('guestbook.form.placeholder')}
-                  className="h-24 w-full resize-none rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-base leading-6 text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:focus:border-white sm:text-sm sm:leading-5"
+                  className="h-24 w-full resize-none rounded-xl border border-page-rule bg-page-soft px-3 py-2 text-base leading-6 text-page-fg outline-none transition-colors placeholder:text-page-muted focus:border-page-fg sm:text-sm sm:leading-5"
                 />
 
                 <div className="mt-3 flex items-center justify-between gap-3">
@@ -458,7 +468,7 @@ const GuestbookNotesWall = () => {
                           type="button"
                           onClick={() => setDraft((currentDraft) => ({ ...currentDraft, color: color.hex }))}
                           className={`h-9 w-9 rounded-full border border-black/10 transition sm:h-7 sm:w-7 ${
-                            selected ? 'ring-2 ring-zinc-950 ring-offset-2 dark:ring-white dark:ring-offset-zinc-950' : ''
+                            selected ? 'ring-2 ring-page-fg ring-offset-2 ring-offset-page' : ''
                           }`}
                           style={{ backgroundColor: color.hex }}
                           aria-label={t(`guestbook.colors.${color.key}`)}
@@ -468,7 +478,7 @@ const GuestbookNotesWall = () => {
                     })}
                   </div>
 
-                  <span className="text-xs font-medium text-zinc-400">
+                  <span className="text-xs font-medium tabular-nums text-page-muted">
                     {draft.content.length}/{MAX_NOTE_CHARS}
                   </span>
                 </div>
@@ -476,7 +486,7 @@ const GuestbookNotesWall = () => {
                 <button
                   type="submit"
                   disabled={submitting || draft.content.trim().length === 0}
-                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-page-fg px-4 py-2.5 text-sm font-semibold text-page transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <FaPaperPlane className="h-3.5 w-3.5" />
                   {submitting ? t('guestbook.form.posting') : t('guestbook.form.post')}
@@ -491,6 +501,7 @@ const GuestbookNotesWall = () => {
             </div>
           )}
         </div>
+        <p className="mt-4 hidden text-[13px] text-page-muted md:block">{t('guestbook.hint')}</p>
       </div>
     </section>
   );

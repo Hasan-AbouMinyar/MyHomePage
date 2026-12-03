@@ -11,6 +11,23 @@ export default {
   theme: {
     extend: {
       colors: {
+        page: {
+          DEFAULT: 'rgb(var(--page) / <alpha-value>)',
+          fg: 'rgb(var(--page-fg) / <alpha-value>)',
+          muted: 'rgb(var(--page-muted) / <alpha-value>)',
+          rule: 'rgb(var(--page-rule) / <alpha-value>)',
+          soft: 'rgb(var(--page-soft) / <alpha-value>)',
+        },
+        ink: {
+          DEFAULT: 'rgb(var(--ink) / <alpha-value>)',
+          fg: 'rgb(var(--ink-fg) / <alpha-value>)',
+          muted: 'rgb(var(--ink-muted) / <alpha-value>)',
+          rule: 'rgb(var(--ink-rule) / <alpha-value>)',
+        },
+        signal: {
+          DEFAULT: 'rgb(var(--signal) / <alpha-value>)',
+          ink: 'rgb(var(--signal-ink) / <alpha-value>)',
+        },
         'dark-start': '#000000',
         'dark-mid': '#111111',
         'dark-end': '#222222',
@@ -83,12 +100,19 @@ export default {
       },
       fontFamily: {
         sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        display: ['var(--font-display)'],
         arabic: ['Tajawal', '"Noto Sans Arabic"', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+      },
+      keyframes: {
+        marquee: { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } },
+      },
+      animation: {
+        marquee: 'marquee 38s linear infinite',
       },
       boxShadow: {
         'ios-light-glass':

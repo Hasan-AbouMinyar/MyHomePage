@@ -23,8 +23,17 @@ const initialTheme = () => {
 const isDemo = () =>
   import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo');
 
+// The dashboard's Arabic UI faces load with the dashboard, not with the portfolio.
+const ADMIN_FONTS = 'https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Tajawal:wght@300;400;500;700;800&display=swap';
+
 function useAdminDocument(theme) {
   useEffect(() => {
+    if (!document.querySelector(`link[href="${ADMIN_FONTS}"]`)) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = ADMIN_FONTS;
+      document.head.appendChild(link);
+    }
     const html = document.documentElement;
     html.classList.add('admin-mode');
     html.setAttribute('lang', 'ar');

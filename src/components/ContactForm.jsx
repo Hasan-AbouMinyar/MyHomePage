@@ -28,10 +28,10 @@ const ContactForm = () => {
   const [status, setStatus] = useState({ type: 'idle', message: '' });
 
   const fieldClass =
-    'w-full rounded-lg border border-zinc-200 bg-white px-4 py-3 text-base text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-900 dark:border-zinc-800 dark:bg-black dark:text-white dark:focus:border-white sm:text-sm';
+    'w-full rounded-xl border border-ink-rule bg-white/[0.04] px-4 py-3 text-base text-ink-fg outline-none transition-colors placeholder:text-ink-muted/70 focus:border-signal-ink sm:text-sm';
 
   const labelClass =
-    'mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+    'mb-2 block text-xs font-semibold uppercase tracking-wider text-ink-muted rtl:tracking-normal';
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -124,7 +124,7 @@ const ContactForm = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800 sm:p-6">
+    <form onSubmit={handleSubmit}>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="contact-name" className={labelClass}>
@@ -216,8 +216,8 @@ const ContactForm = () => {
         <p
           className={`mt-5 rounded-lg border px-4 py-3 text-sm ${
             status.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-950 dark:bg-emerald-950/30 dark:text-emerald-300'
-              : 'border-red-200 bg-red-50 text-red-700 dark:border-red-950 dark:bg-red-950/30 dark:text-red-300'
+              ? 'border-signal-ink/30 bg-signal-ink/10 text-signal-ink'
+              : 'border-red-400/30 bg-red-500/10 text-red-300'
           }`}
           aria-live="polite"
         >
@@ -228,7 +228,7 @@ const ContactForm = () => {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+        className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-signal-ink px-4 py-3 text-sm font-semibold text-ink transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <FaPaperPlane className="h-3.5 w-3.5" />
         {isSubmitting ? t('contact.form.sending') : t('contact.form.send')}

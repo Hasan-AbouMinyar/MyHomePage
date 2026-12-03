@@ -12,14 +12,17 @@ const greetings = [
 ];
 
 const ease = [0.76, 0, 0.24, 1];
-const wordDelays = [210, 210, 230, 250, 280, 560, 900];
+// ~1.4s in all: long enough to greet, short enough not to make anyone wait.
+const wordDelays = [140, 130, 130, 130, 140, 300, 480];
 const curveInitial = 'M0 0 L100 0 C82 78 18 78 0 0 Z';
 const curveFlat = 'M0 0 L100 0 C82 0 18 0 0 0 Z';
 
-function Preloader({ onComplete }) {
+function Preloader({ onComplete, onReveal }) {
   const [greetingIndex, setGreetingIndex] = useState(0);
   const [isVisible, setIsVisible] = useState(true);
   const hasCompleted = useRef(false);
+  const revealRef = useRef(onReveal);
+  revealRef.current = onReveal;
   const shouldReduceMotion = useReducedMotion();
 
   const activeGreeting = greetings[greetingIndex].replace(/^•\s*/, '');
@@ -49,6 +52,7 @@ function Preloader({ onComplete }) {
       }
 
       setIsVisible(false);
+      revealRef.current?.();
     }, delay);
 
     return () => window.clearTimeout(timer);
@@ -64,7 +68,7 @@ function Preloader({ onComplete }) {
     <AnimatePresence mode="wait" onExitComplete={handleExitComplete}>
       {isVisible && (
         <motion.div
-          className="fixed inset-0 z-[2147483647] h-screen min-h-[100dvh] w-screen bg-[#141516] text-white"
+          className="fixed inset-0 z-[2147483647] h-screen min-h-[100dvh] w-screen bg-ink text-ink-fg"
           initial={{ y: '0%' }}
           animate={{ y: '0%' }}
           exit={{ y: '-100%' }}
@@ -101,7 +105,7 @@ function Preloader({ onComplete }) {
             focusable="false"
           >
             <motion.path
-              fill="#141516"
+              fill="rgb(var(--ink))"
               initial={{ d: curveInitial }}
               exit={{ d: curveFlat }}
               transition={overlayTransition}

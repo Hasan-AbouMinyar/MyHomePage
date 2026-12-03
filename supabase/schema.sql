@@ -79,6 +79,16 @@ create index if not exists contact_messages_created_at_idx
 create index if not exists contact_messages_status_idx
   on public.contact_messages (status);
 
+-- The insert trigger below counts recent messages per email and per client
+-- three times for every new message; these keep those checks to an index
+-- lookup instead of a scan of the whole table.
+create index if not exists contact_messages_email_recent_idx
+  on public.contact_messages (lower(email), created_at desc);
+
+create index if not exists contact_messages_fingerprint_recent_idx
+  on public.contact_messages (client_fingerprint, created_at desc)
+  where client_fingerprint is not null;
+
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
@@ -294,21 +304,23 @@ for each row execute function public.set_updated_at();
 
 alter table public.admin_projects enable row level security;
 
+-- (select auth.uid()) is evaluated once per statement; a bare auth.uid() is
+-- re-evaluated for every row the policy checks.
 drop policy if exists "admin_projects_owner_select" on public.admin_projects;
 create policy "admin_projects_owner_select" on public.admin_projects
-for select to authenticated using (owner_id = auth.uid());
+for select to authenticated using (owner_id = (select auth.uid()));
 
 drop policy if exists "admin_projects_owner_insert" on public.admin_projects;
 create policy "admin_projects_owner_insert" on public.admin_projects
-for insert to authenticated with check (owner_id = auth.uid());
+for insert to authenticated with check (owner_id = (select auth.uid()));
 
 drop policy if exists "admin_projects_owner_update" on public.admin_projects;
 create policy "admin_projects_owner_update" on public.admin_projects
-for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 
 drop policy if exists "admin_projects_owner_delete" on public.admin_projects;
 create policy "admin_projects_owner_delete" on public.admin_projects
-for delete to authenticated using (owner_id = auth.uid());
+for delete to authenticated using (owner_id = (select auth.uid()));
 
 revoke all on public.admin_projects from anon;
 grant select, insert, update, delete on public.admin_projects to authenticated;
@@ -329,20 +341,20 @@ set public = excluded.public,
 drop policy if exists "project_logos_owner_select" on storage.objects;
 create policy "project_logos_owner_select" on storage.objects
 for select to authenticated
-using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = auth.uid()::text);
+using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 drop policy if exists "project_logos_owner_insert" on storage.objects;
 create policy "project_logos_owner_insert" on storage.objects
 for insert to authenticated
-with check (bucket_id = 'project-logos' and (storage.foldername(name))[1] = auth.uid()::text);
+with check (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 drop policy if exists "project_logos_owner_update" on storage.objects;
 create policy "project_logos_owner_update" on storage.objects
 for update to authenticated
-using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = auth.uid()::text)
-with check (bucket_id = 'project-logos' and (storage.foldername(name))[1] = auth.uid()::text);
+using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text)
+with check (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 drop policy if exists "project_logos_owner_delete" on storage.objects;
 create policy "project_logos_owner_delete" on storage.objects
 for delete to authenticated
-using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = auth.uid()::text);
+using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text);
