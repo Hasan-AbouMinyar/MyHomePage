@@ -57,6 +57,7 @@ export const translations = {
       techUsed: "Technologies Used",
       items: [
         {
+          key: "finance",
           title: "Financial Follow-up System | Passport, Nationality & Foreigners Affairs Department",
           description: "An enterprise web system designed to track financial receipts and manage the lifecycle of material disbursements.",
           achievements: [
@@ -67,6 +68,7 @@ export const translations = {
           tags: ["Laravel", "Next.js"]
         },
         {
+          key: "hrms",
           title: "Human Resource Management System (HRMS) | Judicial Police Force",
           description: "A highly secure local (On-Premise) management system to organize public forces and track the movement of officers and employees.",
           achievements: [
@@ -75,6 +77,42 @@ export const translations = {
             "Designing a database architecture based on database transactions to ensure the integrity of sensitive personally identifiable information (PII) and prevent any data conflict or loss."
           ],
           tags: ["Electron.js", "Node.js", "Next.js", "Laravel", "MySQL"]
+        },
+        {
+          key: "sociallab",
+          title: "SocialLab | Arabic Social Media Management SaaS",
+          description: "A multi-tenant SaaS that lets businesses run all their social accounts from one Arabic-first dashboard.",
+          achievements: [
+            "Post scheduling and one-click publishing to Facebook and Instagram together, with a unified content calendar.",
+            "A unified inbox plus an auto-reply bot that answers Messenger messages and comments around the clock.",
+            "AI-driven analytics that turn page and post performance into clear, actionable insights."
+          ],
+          tags: ["Next.js", "PostgreSQL", "Redis"],
+          url: "https://sociallab.ly"
+        },
+        {
+          key: "cisel",
+          title: "CISEL Fashion House | E-commerce Store & Admin",
+          description: "A complete online store for a Libyan fashion brand, from the storefront to the back-office that runs the business.",
+          achievements: [
+            "Storefront with cart, order tracking and cash-on-delivery checkout, with delivery coverage for every Libyan city.",
+            "Admin dashboard for orders, customers, products, inventory and purchases, with sales and profit at a glance.",
+            "Built-in finance: treasury, expenses, reports and month-end closing, plus WhatsApp notifications to customers."
+          ],
+          tags: ["Laravel", "Next.js", "PostgreSQL"],
+          url: "https://cisel.ly"
+        },
+        {
+          key: "nipa",
+          title: "Investment Portal | National Industry Promotion Authority – Fezzan",
+          description: "The official trilingual portal of the government body that promotes industrial investment in southern Libya.",
+          achievements: [
+            "Full Arabic, English and French content, with right-to-left and left-to-right layouts from the same codebase.",
+            "An investment gateway where investors register their projects and explore sectors and opportunities.",
+            "Pages for the authority, the legal framework and the case for investing in the south, built for fast loading."
+          ],
+          tags: ["Next.js"],
+          url: "https://nipa-system-national-industry-promo.vercel.app"
         }
       ]
     },
@@ -286,6 +324,7 @@ export const translations = {
       techUsed: "التقنيات المستخدمة",
       items: [
         {
+          key: "finance",
           title: "نظام المتابعة المالية | مصلحة الجوازات والجنسية وشؤون الأجانب",
           description: "نظام ويب مؤسسي مصمم لتتبع الإيصالات المالية وإدارة دورة حياة صرف المواد.",
           achievements: [
@@ -296,6 +335,7 @@ export const translations = {
           tags: ["Laravel", "Next.js"]
         },
         {
+          key: "hrms",
           title: "نظام إدارة الموارد البشرية (HRMS) | جهاز الشرطة القضائية",
           description: "نظام إدارة محلي (On-Premise) عالي الأمان لتنظيم القوة العمومية وتتبع حركة الضباط والموظفين.",
           achievements: [
@@ -304,6 +344,42 @@ export const translations = {
             "تصميم معمارية قواعد بيانات تعتمد على إدارة المعاملات (Database Transactions) لضمان سلامة بيانات التعريف الشخصية (PII) الحساسة ومنع أي تضارب أو فقدان للبيانات."
           ],
           tags: ["Electron.js", "Node.js", "Next.js", "Laravel", "MySQL"]
+        },
+        {
+          key: "sociallab",
+          title: "سوشيال لاب | منصة عربية لإدارة السوشيال ميديا",
+          description: "منصة SaaS تتيح للشركات إدارة كل حساباتها على السوشيال ميديا من لوحة تحكم واحدة عربية بالكامل.",
+          achievements: [
+            "جدولة المنشورات ونشرها على فيسبوك وإنستغرام دفعةً واحدة، مع تقويم محتوى موحّد.",
+            "صندوق رسائل موحّد وبوت ردّ تلقائي يجيب على رسائل ماسنجر والتعليقات على مدار الساعة.",
+            "تحليلات مدعومة بالذكاء الاصطناعي تحوّل أداء الصفحات والمنشورات إلى مؤشرات واضحة قابلة للتنفيذ."
+          ],
+          tags: ["Next.js", "PostgreSQL", "Redis"],
+          url: "https://sociallab.ly"
+        },
+        {
+          key: "cisel",
+          title: "دار أزياء سيزل CISEL | متجر إلكتروني ولوحة إدارة",
+          description: "متجر إلكتروني متكامل لعلامة أزياء ليبية، من واجهة المتجر إلى النظام الذي يدير العمل من الخلف.",
+          achievements: [
+            "واجهة متجر بسلة مشتريات وتتبع للطلبات والدفع عند الاستلام، مع التوصيل لكل المدن الليبية.",
+            "لوحة إدارة للطلبات والزبائن والمنتجات والمخزون والمشتريات، مع ملخص المبيعات والأرباح في لمحة.",
+            "إدارة مالية مدمجة: الخزينة والمصروفات والتقارير وإقفال الشهر، مع إشعارات واتساب للزبائن."
+          ],
+          tags: ["Laravel", "Next.js", "PostgreSQL"],
+          url: "https://cisel.ly"
+        },
+        {
+          key: "nipa",
+          title: "بوابة الاستثمار | هيئة النهوض بالصناعة الوطنية – فزان",
+          description: "البوابة الرسمية ثلاثية اللغة للجهة الحكومية المعنية بتنمية الاستثمار الصناعي في جنوب ليبيا.",
+          achievements: [
+            "محتوى كامل بالعربية والإنجليزية والفرنسية، بتخطيط من اليمين لليسار ومن اليسار لليمين من نفس الكود.",
+            "بوابة استثمار يسجّل فيها المستثمرون مشاريعهم ويستكشفون القطاعات والفرص.",
+            "صفحات عن الهيئة والإطار القانوني ولماذا الجنوب، مبنية لتحميل سريع."
+          ],
+          tags: ["Next.js"],
+          url: "https://nipa-system-national-industry-promo.vercel.app"
         }
       ]
     },

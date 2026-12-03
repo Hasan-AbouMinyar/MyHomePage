@@ -1,4 +1,16 @@
 import React, { Suspense, useEffect } from 'react';
+
+// If WebGL is unavailable (old GPU, hardware acceleration off), drop the 3D
+// background instead of letting the renderer error blank the whole page.
+class SceneBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import { motion } from 'framer-motion';
@@ -64,6 +76,7 @@ const Hero = ({ darkMode }) => {
   return (
     <section id="hero" className="relative flex h-[100svh] w-full items-center justify-center bg-gradient-to-b from-[#f5f5f7] via-white to-[#f5f5f7] dark:from-black dark:via-[#0c0c0e] dark:to-black md:h-screen">
       <div className="pointer-events-none absolute inset-0 z-0 md:pointer-events-auto">
+        <SceneBoundary>
         <Canvas camera={{ position: [0, 0, 5], fov: 75 }}>
           <Suspense fallback={null}>
             <ambientLight intensity={1.5} />
@@ -73,6 +86,7 @@ const Hero = ({ darkMode }) => {
             <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={0.4} />
           </Suspense>
         </Canvas>
+        </SceneBoundary>
       </div>
       <motion.div
         initial={{ opacity: 0, scale: 0.96, filter: 'blur(10px)' }}
