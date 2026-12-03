@@ -22,8 +22,8 @@ create table if not exists public.public_profile (
 
 insert into public.public_profile (id, full_name, headline, bio, website_url, email, phone, whatsapp_url, location, links)
 values (
-  'primary', 'Hasan Abouminyar', 'Backend Developer & ERP Systems Engineer',
-  'أبني أنظمة موثوقة وقابلة للتوسع، من المنتجات الرقمية إلى حلول ERP وواجهات API.',
+  'primary', 'Hasan Abouminyar', 'Full-Stack Software Engineer',
+  'أصمّم وأطوّر منصات الويب وتطبيقات الموبايل ومنظومات ERP للمؤسسات الحكومية والشركات الخاصة — من الفكرة الأولى حتى منتج يعمل ويستخدمه الناس كل يوم.',
   'https://abouminyar.ly', 'h.abouminyar@gmail.com', '+218 92 421 4929', 'https://wa.me/218924214929', 'Libya',
   '[{"label":"الموقع الرسمي","url":"https://abouminyar.ly","kind":"website","featured":true},{"label":"LinkedIn","url":"https://www.linkedin.com/in/hasan-abouminyar-8b552b248/","kind":"linkedin","featured":true},{"label":"GitHub","url":"https://github.com/Hasan-AbouMinyar","kind":"github","featured":true},{"label":"Instagram","url":"https://www.instagram.com/_.abouminyar._/","kind":"instagram","featured":false},{"label":"Facebook","url":"https://www.facebook.com/abouminyar/","kind":"facebook","featured":false},{"label":"TikTok","url":"https://www.tiktok.com/@abouminyar","kind":"tiktok","featured":false},{"label":"YouTube","url":"https://www.youtube.com/@abouminyar","kind":"youtube","featured":false},{"label":"Snapchat","url":"https://snapchat.com/t/nMh6n7My","kind":"snapchat","featured":false}]'::jsonb
 )

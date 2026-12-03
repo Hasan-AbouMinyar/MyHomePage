@@ -2,8 +2,8 @@ import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabaseApi';
 
 export const fallbackProfile = {
   full_name: 'Hasan Abouminyar',
-  headline: 'Backend Developer & ERP Systems Engineer',
-  bio: 'أبني أنظمة موثوقة وقابلة للتوسع، من المنتجات الرقمية إلى حلول ERP وواجهات API.',
+  headline: 'Full-Stack Software Engineer',
+  bio: 'أصمّم وأطوّر منصات الويب وتطبيقات الموبايل ومنظومات ERP للمؤسسات الحكومية والشركات الخاصة — من الفكرة الأولى حتى منتج يعمل ويستخدمه الناس كل يوم.',
   website_url: 'https://abouminyar.ly',
   email: 'h.abouminyar@gmail.com',
   whatsapp_url: 'https://wa.me/218924214929',

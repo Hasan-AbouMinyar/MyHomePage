@@ -37,7 +37,7 @@ function Trend({ current, previous }) {
   const up = change >= 0;
   const Icon = up ? TrendingUp : TrendingDown;
   return (
-    <Badge variant="outline" className="flex gap-1 rounded-lg text-xs" dir="ltr">
+    <Badge variant="outline" className="flex gap-1 rounded-lg border-ios-tint/25 bg-ios-tint/[0.06] text-xs text-ios-tint" dir="ltr">
       <Icon className="size-3" />
       {up ? '+' : ''}{change}%
     </Badge>
@@ -56,6 +56,7 @@ function SectionCards({ data }) {
       value: stats.new,
       icon: Mail,
       footer: stats.new ? 'بانتظار ردّك' : 'لا شيء ينتظرك',
+      attention: stats.new > 0,
       hint: `${formatNumber(stats.archived)} مؤرشفة`,
     },
     {
@@ -83,21 +84,21 @@ function SectionCards({ data }) {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 px-4 *:bg-gradient-to-t *:from-primary/5 *:to-card *:shadow-sm @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:bg-card lg:px-6">
+    <div className="grid grid-cols-1 gap-4 px-4 *:shadow-sm @xl/main:grid-cols-2 @5xl/main:grid-cols-4 lg:px-6">
       {cards.map((card) => (
-        <Card key={card.label} className="@container/card">
+        <Card key={card.label} className="@container/card flex flex-col">
           <CardHeader className="relative">
             <CardDescription className="flex items-center gap-2">
-              <card.icon className="size-4" strokeWidth={1.8} />
+              <card.icon className="size-4 text-ios-tint" strokeWidth={1.8} />
               {card.label}
             </CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+            <CardTitle className={`text-2xl font-semibold tabular-nums @[250px]/card:text-3xl ${card.attention ? 'text-ios-tint' : ''}`}>
               {data.loaded ? formatNumber(card.value) : <Skeleton className="h-8 w-16" />}
             </CardTitle>
             {card.trend && <div className="absolute end-4 top-4">{card.trend}</div>}
           </CardHeader>
-          <CardFooter className="flex-col items-start gap-1 text-sm">
-            <div className="line-clamp-1 font-medium">{card.footer}</div>
+          <CardFooter className="mt-auto flex-col items-start gap-1 border-t pt-4 text-sm">
+            <div className={`line-clamp-1 font-medium ${card.attention ? 'text-ios-tint' : ''}`}>{card.footer}</div>
             <div className="text-muted-foreground">{card.hint}</div>
           </CardFooter>
         </Card>
@@ -121,7 +122,7 @@ function MessagesChart({ messages }) {
         <div className="absolute end-4 top-4">
           <ToggleGroup type="single" value={range} onValueChange={(value) => value && setRange(value)} variant="outline">
             {ranges.map(([value, label]) => (
-              <ToggleGroupItem key={value} value={value} className="h-8 px-2.5">
+              <ToggleGroupItem key={value} value={value} className="h-8 px-2.5 data-[state=on]:bg-ios-tint/10 data-[state=on]:text-ios-tint">
                 {label}
               </ToggleGroupItem>
             ))}

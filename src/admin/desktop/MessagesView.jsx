@@ -37,7 +37,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { useMessageActions } from './useMessageActions';
 
 const statusStyles = {
-  new: 'border-transparent bg-zinc-900 text-white dark:bg-white dark:text-zinc-900',
+  new: 'border-transparent bg-ios-tint text-white',
   read: 'text-muted-foreground',
   archived: 'border-transparent bg-muted text-muted-foreground',
 };
@@ -45,7 +45,7 @@ const statusStyles = {
 export function StatusBadge({ status }) {
   return (
     <Badge variant="outline" className={cn('shrink-0 rounded-full px-2 font-medium', statusStyles[status])}>
-      {status === 'new' && <span className="me-1.5 inline-block h-1.5 w-1.5 rounded-full bg-zinc-900 dark:bg-white" />}
+      {status === 'new' && <span className="me-1.5 inline-block h-1.5 w-1.5 rounded-full bg-white" />}
       {STATUS_LABELS[status] || status}
     </Badge>
   );
@@ -209,9 +209,15 @@ export function MessagesView({ data, openId, onOpen, onClose }) {
         <Tabs value={status} onValueChange={(value) => { setStatus(value); table.setPageIndex(0); }}>
           <TabsList>
             {['all', 'new', 'read', 'archived'].map((key) => (
-              <TabsTrigger key={key} value={key} className="gap-1.5">
+              <TabsTrigger key={key} value={key} className="group gap-1.5">
                 {STATUS_LABELS[key]}
-                <Badge variant="secondary" className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px] tabular-nums">
+                <Badge
+                  variant="secondary"
+                  className={cn(
+                    'h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px] tabular-nums transition-colors group-data-[state=active]:bg-ios-tint group-data-[state=active]:text-white',
+                    key === 'new' && data.stats.new > 0 && 'bg-ios-tint/10 text-ios-tint',
+                  )}
+                >
                   {formatNumber(key === 'all' ? data.stats.total : data.stats[key])}
                 </Badge>
               </TabsTrigger>

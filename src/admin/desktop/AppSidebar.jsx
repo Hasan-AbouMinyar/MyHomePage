@@ -73,7 +73,11 @@ export function AppSidebar({ view, onNavigate, counts, user, theme, toggleTheme,
                     <item.icon strokeWidth={view === item.key ? 2.3 : 1.8} />
                     <span>{item.title}</span>
                   </SidebarMenuButton>
-                  {counts[item.key] ? <SidebarMenuBadge>{counts[item.key]}</SidebarMenuBadge> : null}
+                  {counts[item.key] ? (
+                    <SidebarMenuBadge className={item.key === 'messages' ? 'rounded-full bg-ios-tint px-1.5 text-white peer-hover/menu-button:text-white peer-data-[active=true]/menu-button:text-white' : undefined}>
+                      {counts[item.key]}
+                    </SidebarMenuBadge>
+                  ) : null}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
