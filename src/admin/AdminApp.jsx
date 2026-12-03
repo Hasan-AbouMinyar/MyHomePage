@@ -1,0 +1,88 @@
+import { useCallback, useEffect, useState } from 'react';
+import { DirectionProvider } from '@radix-ui/react-direction';
+import { Toaster } from '@/components/ui/sonner';
+import { useIsMobile } from '@/hooks/use-mobile';
+import {
+  clearAdminSession,
+  getStoredAdminSession,
+} from '../lib/supabaseApi';
+import { realApi } from './lib/realApi';
+import { useAdminData } from './lib/useAdminData';
+import { LoginScreen } from './LoginScreen';
+import { DesktopDashboard } from './desktop/DesktopDashboard';
+import { MobileDashboard } from './mobile/MobileDashboard';
+
+const THEME_KEY = 'admin_theme';
+
+const initialTheme = () => {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved === 'dark' || saved === 'light') return saved;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+};
+
+const isDemo = () =>
+  import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo');
+
+function useAdminDocument(theme) {
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.add('admin-mode');
+    html.setAttribute('lang', 'ar');
+    html.setAttribute('dir', 'rtl');
+    document.title = 'لوحة التحكم';
+    return () => html.classList.remove('admin-mode');
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
+}
+
+function Dashboard({ session, api, onLogout, theme, toggleTheme }) {
+  const isMobile = useIsMobile();
+  const data = useAdminData({ session, api, onUnauthorized: onLogout });
+  const user = session.admin_profile || session.user || {};
+  const shared = { data, user, onLogout, theme, toggleTheme };
+
+  return isMobile ? <MobileDashboard {...shared} /> : <DesktopDashboard {...shared} />;
+}
+
+export default function AdminApp() {
+  const [theme, setTheme] = useState(initialTheme);
+  const [session, setSession] = useState(() => (isDemo() ? null : getStoredAdminSession()));
+  const [api, setApi] = useState(() => realApi);
+  useAdminDocument(theme);
+
+  useEffect(() => {
+    if (!isDemo()) return;
+    import('./lib/demoApi').then(({ demoApi, demoSession }) => {
+      setApi(() => demoApi);
+      setSession(demoSession);
+    });
+  }, []);
+
+  const toggleTheme = useCallback(() => setTheme((current) => (current === 'dark' ? 'light' : 'dark')), []);
+
+  const handleLogout = useCallback(() => {
+    clearAdminSession();
+    setSession(null);
+  }, []);
+
+  return (
+    <DirectionProvider dir="rtl">
+      {session ? (
+        <Dashboard
+          session={session}
+          api={api}
+          onLogout={handleLogout}
+          theme={theme}
+          toggleTheme={toggleTheme}
+        />
+      ) : (
+        <LoginScreen theme={theme} toggleTheme={toggleTheme} onLogin={setSession} />
+      )}
+      <Toaster theme={theme} position="top-center" richColors closeButton />
+    </DirectionProvider>
+  );
+}

@@ -235,3 +235,104 @@ export const updatePublicProfileLinks = async (links, token) => {
     headers: { Prefer: 'return=representation' },
   });
 };
+
+/* ───────────── Private projects (admin only) ───────────── */
+
+export const PROJECT_LOGO_BUCKET = 'project-logos';
+export const PROJECT_LOGO_MAX_BYTES = 1024 * 1024;
+export const PROJECT_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml'];
+
+const PROJECT_COLUMNS = 'id,name,github_url,description,local_path,logo_path,created_at,updated_at';
+
+export const fetchProjects = async (token) => {
+  const params = new URLSearchParams({
+    select: PROJECT_COLUMNS,
+    order: 'created_at.desc',
+  });
+  return supabaseRequest(`/rest/v1/admin_projects?${params.toString()}`, { token });
+};
+
+export const createProject = async (project, token) => {
+  const rows = await supabaseRequest(`/rest/v1/admin_projects?select=${PROJECT_COLUMNS}`, {
+    method: 'POST',
+    body: project,
+    token,
+    headers: { Prefer: 'return=representation' },
+  });
+  return rows?.[0] || null;
+};
+
+export const updateProject = async (id, changes, token) => {
+  const params = new URLSearchParams({ id: `eq.${id}`, select: PROJECT_COLUMNS });
+  const rows = await supabaseRequest(`/rest/v1/admin_projects?${params.toString()}`, {
+    method: 'PATCH',
+    body: changes,
+    token,
+    headers: { Prefer: 'return=representation' },
+  });
+  return rows?.[0] || null;
+};
+
+export const deleteProject = async (id, token) => {
+  const params = new URLSearchParams({ id: `eq.${id}` });
+  return supabaseRequest(`/rest/v1/admin_projects?${params.toString()}`, {
+    method: 'DELETE',
+    token,
+    headers: { Prefer: 'return=minimal' },
+  });
+};
+
+const encodeStoragePath = (path) => path.split('/').map(encodeURIComponent).join('/');
+
+/** Uploads a logo into the private bucket under `<userId>/<projectId>/…`. */
+export const uploadProjectLogo = async ({ file, userId, projectId, token }) => {
+  ensureSupabaseConfigured();
+  const extension = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+  const path = `${userId}/${projectId}/${Date.now()}.${extension}`;
+
+  const response = await fetch(
+    `${SUPABASE_URL}/storage/v1/object/${PROJECT_LOGO_BUCKET}/${encodeStoragePath(path)}`,
+    {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${token}`,
+        'Content-Type': file.type || 'application/octet-stream',
+        'x-upsert': 'true',
+        'cache-control': '3600',
+      },
+      body: file,
+    }
+  );
+  await parseResponse(response);
+  return path;
+};
+
+/** Signs every logo path in a single request (no per-item round trips). */
+export const signProjectLogos = async (paths, token, expiresIn = 3600) => {
+  const uniquePaths = [...new Set(paths.filter(Boolean))];
+  if (!uniquePaths.length) return {};
+
+  const results = await supabaseRequest(`/storage/v1/object/sign/${PROJECT_LOGO_BUCKET}`, {
+    method: 'POST',
+    body: { expiresIn, paths: uniquePaths },
+    token,
+  });
+
+  return (results || []).reduce((acc, item) => {
+    if (item?.signedURL && !item.error) {
+      acc[item.path] = `${SUPABASE_URL}/storage/v1${item.signedURL}`;
+    }
+    return acc;
+  }, {});
+};
+
+export const removeProjectLogos = async (paths, token) => {
+  const prefixes = paths.filter(Boolean);
+  if (!prefixes.length) return null;
+  return supabaseRequest(`/storage/v1/object/${PROJECT_LOGO_BUCKET}`, {
+    method: 'DELETE',
+    body: { prefixes },
+    token,
+  });
+};

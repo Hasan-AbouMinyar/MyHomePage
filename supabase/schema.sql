@@ -264,3 +264,85 @@ begin
   end if;
 end;
 $$;
+
+-- ───────────────────────────────────────────────────────────────────────────
+-- Private projects registry (admin dashboard only).
+-- Each row belongs to the signed-in owner; nobody else (and never anon) can
+-- read or change it.
+create table if not exists public.admin_projects (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null check (char_length(btrim(name)) between 1 and 120),
+  github_url text check (
+    github_url is null
+    or github_url ~* '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+  ),
+  description text check (description is null or char_length(description) <= 2000),
+  local_path text check (local_path is null or char_length(local_path) <= 500),
+  logo_path text check (logo_path is null or char_length(logo_path) <= 300),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists admin_projects_owner_created_idx
+  on public.admin_projects (owner_id, created_at desc);
+
+drop trigger if exists set_admin_projects_updated_at on public.admin_projects;
+create trigger set_admin_projects_updated_at
+before update on public.admin_projects
+for each row execute function public.set_updated_at();
+
+alter table public.admin_projects enable row level security;
+
+drop policy if exists "admin_projects_owner_select" on public.admin_projects;
+create policy "admin_projects_owner_select" on public.admin_projects
+for select to authenticated using (owner_id = auth.uid());
+
+drop policy if exists "admin_projects_owner_insert" on public.admin_projects;
+create policy "admin_projects_owner_insert" on public.admin_projects
+for insert to authenticated with check (owner_id = auth.uid());
+
+drop policy if exists "admin_projects_owner_update" on public.admin_projects;
+create policy "admin_projects_owner_update" on public.admin_projects
+for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+
+drop policy if exists "admin_projects_owner_delete" on public.admin_projects;
+create policy "admin_projects_owner_delete" on public.admin_projects
+for delete to authenticated using (owner_id = auth.uid());
+
+revoke all on public.admin_projects from anon;
+grant select, insert, update, delete on public.admin_projects to authenticated;
+
+-- Private bucket for project logos (≤ 1 MB images). Files live under
+-- "<owner uid>/<project id>/…" and are served to the dashboard through
+-- short-lived signed URLs only.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'project-logos', 'project-logos', false, 1048576,
+  array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml']
+)
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "project_logos_owner_select" on storage.objects;
+create policy "project_logos_owner_select" on storage.objects
+for select to authenticated
+using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "project_logos_owner_insert" on storage.objects;
+create policy "project_logos_owner_insert" on storage.objects
+for insert to authenticated
+with check (bucket_id = 'project-logos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "project_logos_owner_update" on storage.objects;
+create policy "project_logos_owner_update" on storage.objects
+for update to authenticated
+using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = auth.uid()::text)
+with check (bucket_id = 'project-logos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "project_logos_owner_delete" on storage.objects;
+create policy "project_logos_owner_delete" on storage.objects
+for delete to authenticated
+using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = auth.uid()::text);

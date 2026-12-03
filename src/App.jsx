@@ -8,9 +8,7 @@ import Education from './components/Education';
 import GuestbookNotesWall from './components/GuestbookNotesWall';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
-import AdminDashboard from './components/AdminDashboard';
 import Preloader from './components/Preloader';
-import { isAdminPath } from './lib/supabaseApi';
 
 function App() {
   const [darkMode, setDarkMode] = useState(false);
@@ -48,10 +46,6 @@ function App() {
   const toggleDarkMode = () => {
     setDarkMode(!darkMode);
   };
-
-  if (isAdminPath()) {
-    return <AdminDashboard darkMode={darkMode} toggleDarkMode={toggleDarkMode} />;
-  }
 
   return (
     <>
