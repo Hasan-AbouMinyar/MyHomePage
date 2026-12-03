@@ -114,23 +114,25 @@ export function BrowserFrame({ images, address, alt = '', className = '', dots =
   return (
     <div className={className}>
       <div
-        className="overflow-hidden rounded-xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_30px_60px_-28px_rgba(0,0,0,0.45)]"
+        className="overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_30px_60px_-28px_rgba(0,0,0,0.45)] [container-type:inline-size]"
         onPointerEnter={() => setPaused(true)}
         onPointerLeave={() => setPaused(false)}
       >
-        <div className="flex items-center gap-3 border-b border-black/[0.06] bg-[#f3f3f1] px-3.5 py-2" dir="ltr">
-          <div className="flex shrink-0 gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+        {/* Sized against the window's own width (as a real Safari toolbar is
+            against the screen), so the chrome never outweighs the page. */}
+        <div className="flex h-[clamp(18px,3.9cqi,34px)] items-center border-b border-black/[0.06] bg-[#f5f5f4] px-[clamp(7px,1.6cqi,14px)]" dir="ltr">
+          <div className="flex w-[16%] shrink-0 gap-[clamp(3px,0.75cqi,7px)]" aria-hidden="true">
+            <span className="aspect-square w-[clamp(5px,1.15cqi,11px)] rounded-full bg-[#ff5f57]" />
+            <span className="aspect-square w-[clamp(5px,1.15cqi,11px)] rounded-full bg-[#febc2e]" />
+            <span className="aspect-square w-[clamp(5px,1.15cqi,11px)] rounded-full bg-[#28c840]" />
           </div>
           {address && (
-            <div className="mx-auto flex min-w-0 max-w-[70%] items-center gap-1.5 rounded-md bg-white px-3 py-0.5 text-[11px] text-zinc-500">
-              <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <div className="mx-auto flex h-[62%] min-w-0 max-w-[44%] items-center justify-center gap-[0.6cqi] rounded-[clamp(3px,0.7cqi,7px)] bg-black/[0.05] px-[1.6cqi] text-[clamp(7px,1.5cqi,12px)] font-medium leading-none text-zinc-500">
+              <Lock className="h-[1em] w-[1em] shrink-0" aria-hidden="true" />
               <span className="truncate">{address}</span>
             </div>
           )}
-          <div className="w-[42px] shrink-0" aria-hidden="true" />
+          <div className="w-[16%] shrink-0" aria-hidden="true" />
         </div>
 
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-white">
