@@ -102,6 +102,7 @@ export function PhoneFan({ screens, alt = '', className = '' }) {
 export function BrowserFrame({ images, address, alt = '', className = '', dots = true }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [ratio, setRatio] = useState(16 / 9);
   const reduce = useReducedMotion();
   const multiple = images.length > 1;
 
@@ -135,7 +136,10 @@ export function BrowserFrame({ images, address, alt = '', className = '', dots =
           <div className="w-[16%] shrink-0" aria-hidden="true" />
         </div>
 
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-white">
+        {/* The screen takes the first screenshot's own proportions, so the
+            page is never cropped at the sides; 16:9 holds the space until
+            it loads. */}
+        <div className="relative w-full overflow-hidden bg-white" style={{ aspectRatio: ratio }}>
           {images.map((src, i) => (
             <img
               key={src}
@@ -144,6 +148,7 @@ export function BrowserFrame({ images, address, alt = '', className = '', dots =
               loading="lazy"
               decoding="async"
               draggable="false"
+              onLoad={i === 0 ? (e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight) : undefined}
               className={`absolute inset-0 h-full w-full select-none object-cover object-top transition-opacity duration-500 ${i === active ? 'opacity-100' : 'opacity-0'}`}
             />
           ))}
