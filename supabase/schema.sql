@@ -297,6 +297,20 @@ create table if not exists public.admin_projects (
 create index if not exists admin_projects_owner_created_idx
   on public.admin_projects (owner_id, created_at desc);
 
+-- One project can span several repositories (e.g. backend + frontend).
+-- github_url stays the main repo (logo fallback, README); extra_repos holds
+-- the rest as canonical https://github.com/owner/repo URLs.
+alter table public.admin_projects
+  add column if not exists extra_repos text[] not null default '{}';
+
+alter table public.admin_projects
+  drop constraint if exists admin_projects_extra_repos_check;
+alter table public.admin_projects
+  add constraint admin_projects_extra_repos_check check (
+    cardinality(extra_repos) <= 20
+    and array_to_string(extra_repos, ' ') ~* '^(https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+( |$))*$'
+  );
+
 drop trigger if exists set_admin_projects_updated_at on public.admin_projects;
 create trigger set_admin_projects_updated_at
 before update on public.admin_projects

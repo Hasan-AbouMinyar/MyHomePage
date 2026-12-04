@@ -33,10 +33,22 @@ export const buildProjectPayload = (values) => {
   if (description.length > 2000) return { error: 'الوصف يجب ألا يتجاوز 2000 حرف.' };
   if (localPath.length > 500) return { error: 'مسار المشروع طويل جدًا.' };
 
+  const extraLines = String(values.extra_repos || '').split(/[\s,]+/).map((line) => line.trim()).filter(Boolean);
+  const extraRepos = [];
+  for (const line of extraLines) {
+    const url = normalizeGithubUrl(line);
+    if (!url) return { error: `رابط مستودع إضافي غير صحيح: ${line}` };
+    const seen = [githubUrl, ...extraRepos].some((existing) => existing?.toLowerCase() === url.toLowerCase());
+    if (!seen) extraRepos.push(url);
+  }
+  if (extraRepos.length && !githubUrl) return { error: 'أضف رابط المستودع الرئيسي أولًا.' };
+  if (extraRepos.length > 20) return { error: 'الحد الأقصى 20 مستودعًا إضافيًا.' };
+
   return {
     payload: {
       name,
       github_url: githubUrl,
+      extra_repos: extraRepos,
       description: description || null,
       local_path: localPath || null,
     },

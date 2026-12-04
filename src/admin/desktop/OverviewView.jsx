@@ -237,8 +237,8 @@ export function OverviewView({ data, onNavigate, onOpenMessage, onOpenProject })
                 <ProjectLogo
                   project={project}
                   logoUrl={data.logoUrls[project.logo_path]}
-                  className="h-9 w-9 rounded-lg border"
-                  fallbackClassName="bg-muted text-xs text-muted-foreground"
+                  className="h-9 w-9 rounded-lg"
+                  fallbackClassName="border bg-muted text-xs text-muted-foreground"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{project.name}</p>

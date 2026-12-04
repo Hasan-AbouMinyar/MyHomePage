@@ -65,6 +65,22 @@ export function ProjectDialog({ open, onOpenChange, project, logoUrl, onSave, on
           </div>
 
           <div className="grid gap-2">
+            <Label htmlFor="project-extra-repos">
+              مستودعات إضافية <span className="font-normal text-muted-foreground">(اختياري، رابط في كل سطر)</span>
+            </Label>
+            <Textarea
+              id="project-extra-repos"
+              dir="ltr"
+              rows={2}
+              placeholder={'https://github.com/org/backend\nhttps://github.com/org/frontend'}
+              value={form.values.extra_repos}
+              onChange={form.setField('extra_repos')}
+              className="text-left font-mono text-[13px]"
+            />
+            <p className="text-xs text-muted-foreground">لما يكون المشروع مقسوم على أكثر من مستودع (Backend وFrontend مثلًا).</p>
+          </div>
+
+          <div className="grid gap-2">
             <Label htmlFor="project-name">اسم المشروع</Label>
             <Input id="project-name" dir="auto" required maxLength={120} value={form.values.name} onChange={form.setField('name')} />
           </div>
@@ -105,8 +121,8 @@ export function ProjectDialog({ open, onOpenChange, project, logoUrl, onSave, on
               <ProjectLogo
                 project={{ name: form.values.name, github_url: form.values.github_url }}
                 logoUrl={previewUrl}
-                className="h-14 w-14 rounded-xl border"
-                fallbackClassName="bg-muted text-muted-foreground"
+                className="h-14 w-14 rounded-xl"
+                fallbackClassName="border bg-muted text-muted-foreground"
               />
               <div className="flex-1 text-xs leading-5 text-muted-foreground">
                 بدون شعار تُستخدم صورة صاحب المستودع من GitHub تلقائيًا.

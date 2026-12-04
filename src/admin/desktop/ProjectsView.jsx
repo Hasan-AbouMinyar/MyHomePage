@@ -5,6 +5,7 @@ import { FaGithub as Github } from 'react-icons/fa6';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate, formatNumber, formatRelative } from '../lib/format';
-import { fetchRepoInfo, githubSlug } from '../lib/github';
+import { fetchRepoInfo, githubSlug, projectRepos } from '../lib/github';
 import { ProjectLogo } from '../shared/ProjectLogo';
 import { ReadmeView } from '../shared/ReadmeView';
 import { useCopy, vscodeLink } from '../shared/useCopy';
@@ -76,7 +77,32 @@ function RepoStats({ githubUrl }) {
   );
 }
 
+function RepoSwitcher({ repos, active, onChange }) {
+  if (repos.length < 2) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5" dir="ltr">
+      {repos.map((repo) => (
+        <button
+          key={repo}
+          type="button"
+          onClick={() => onChange(repo)}
+          className={cn(
+            'flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors',
+            repo === active ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+          )}
+        >
+          <Github className="size-3.5 shrink-0" />
+          <span className="truncate">{githubSlug(repo)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function ProjectSheet({ project, logoUrl, open, onOpenChange, onEdit, onDelete }) {
+  const repos = projectRepos(project);
+  const [picked, setPicked] = useState(null);
+  const activeRepo = repos.includes(picked) ? picked : repos[0] || null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="left" className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
@@ -84,21 +110,22 @@ function ProjectSheet({ project, logoUrl, open, onOpenChange, onEdit, onDelete }
           <>
             <SheetHeader className="space-y-3 border-b p-6">
               <div className="flex items-center gap-4">
-                <ProjectLogo project={project} logoUrl={logoUrl} className="h-14 w-14 rounded-2xl border" fallbackClassName="bg-muted text-muted-foreground" />
+                <ProjectLogo project={project} logoUrl={logoUrl} className="h-14 w-14 rounded-2xl" fallbackClassName="border bg-muted text-muted-foreground" />
                 <div className="min-w-0">
                   <SheetTitle className="truncate text-xl">{project.name}</SheetTitle>
                   <SheetDescription dir="ltr" className="truncate text-end">
-                    {githubSlug(project.github_url) || 'بدون مستودع'}
+                    {repos.length > 1 ? `${repos.length} مستودعات` : githubSlug(project.github_url) || 'بدون مستودع'}
                   </SheetDescription>
                 </div>
               </div>
               {project.description && <p dir="auto" className="whitespace-pre-wrap text-start text-sm leading-7">{project.description}</p>}
-              <RepoStats githubUrl={project.github_url} />
+              <RepoSwitcher repos={repos} active={activeRepo} onChange={setPicked} />
+              <RepoStats githubUrl={activeRepo} />
               <LocalPath path={project.local_path} />
               <div className="flex flex-wrap gap-2">
-                {project.github_url && (
+                {activeRepo && (
                   <Button asChild size="sm">
-                    <a href={project.github_url} target="_blank" rel="noreferrer"><Github /> فتح على GitHub</a>
+                    <a href={activeRepo} target="_blank" rel="noreferrer"><Github /> فتح على GitHub</a>
                   </Button>
                 )}
                 <Button size="sm" variant="outline" onClick={onEdit}><Pencil /> تعديل</Button>
@@ -108,9 +135,11 @@ function ProjectSheet({ project, logoUrl, open, onOpenChange, onEdit, onDelete }
               </div>
             </SheetHeader>
             <div className="flex-1 overflow-y-auto p-6">
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">README.md</p>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground" dir="ltr">
+                README.md{repos.length > 1 && ` · ${githubSlug(activeRepo)}`}
+              </p>
               <ReadmeView
-                githubUrl={project.github_url}
+                githubUrl={activeRepo}
                 renderLoading={() => (
                   <div className="space-y-3">
                     <Skeleton className="h-8 w-1/2" />
@@ -141,11 +170,19 @@ function ProjectCard({ project, logoUrl, onOpen, onEdit, onDelete }) {
       className="group flex cursor-pointer flex-col shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <CardHeader className="flex-row items-start gap-3 space-y-0">
-        <ProjectLogo project={project} logoUrl={logoUrl} className="h-11 w-11 rounded-xl border" fallbackClassName="bg-muted text-sm text-muted-foreground" />
+        <ProjectLogo project={project} logoUrl={logoUrl} className="h-11 w-11 rounded-xl" fallbackClassName="border bg-muted text-sm text-muted-foreground" />
         <div className="min-w-0 flex-1 space-y-1">
           <CardTitle className="truncate text-base">{project.name}</CardTitle>
           <CardDescription className="flex items-center justify-end gap-1 truncate" dir="ltr">
-            {project.github_url ? <><Github className="size-3.5 shrink-0" /> {githubSlug(project.github_url)}</> : 'بدون مستودع'}
+            {project.github_url ? (
+              <>
+                <Github className="size-3.5 shrink-0" />
+                <span className="truncate">{githubSlug(project.github_url)}</span>
+                {project.extra_repos?.length > 0 && (
+                  <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-[11px]">+{project.extra_repos.length}</Badge>
+                )}
+              </>
+            ) : 'بدون مستودع'}
           </CardDescription>
         </div>
         <DropdownMenu>
@@ -187,7 +224,7 @@ export function ProjectsView({ data, openId, onOpen, onClose, onNew, onEdit }) {
     const needle = query.trim().toLowerCase();
     if (!needle) return data.projects;
     return data.projects.filter((project) =>
-      [project.name, project.description, project.github_url, project.local_path]
+      [project.name, project.description, project.local_path, ...projectRepos(project)]
         .some((field) => String(field || '').toLowerCase().includes(needle))
     );
   }, [data.projects, query]);

@@ -23,6 +23,10 @@ export const githubSlug = (githubUrl) => {
   return parsed ? `${parsed.owner}/${parsed.repo}` : '';
 };
 
+/** Every repository of a project: the main one first, then the extra ones. */
+export const projectRepos = (project) =>
+  [project?.github_url, ...(project?.extra_repos || [])].filter(Boolean);
+
 const GITHUB_HEADERS = { 'X-GitHub-Api-Version': '2022-11-28' };
 
 const githubError = (status) => {

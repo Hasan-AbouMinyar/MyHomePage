@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchRepoInfo, parseGithubUrl } from '../lib/github';
 import { validateLogoFile } from '../lib/useAdminData';
 
-const emptyValues = { name: '', github_url: '', description: '', local_path: '' };
+const emptyValues = { name: '', github_url: '', extra_repos: '', description: '', local_path: '' };
 
 /** Form state shared by the desktop dialog and the iOS sheet. */
 export function useProjectForm({ project, open, onSave }) {
@@ -18,6 +18,7 @@ export function useProjectForm({ project, open, onSave }) {
     setValues(project ? {
       name: project.name || '',
       github_url: project.github_url || '',
+      extra_repos: (project.extra_repos || []).join('\n'),
       description: project.description || '',
       local_path: project.local_path || '',
     } : emptyValues);

@@ -6,6 +6,8 @@ import { initials } from '../lib/format';
 /**
  * Uploaded logo → GitHub owner avatar → initials. Any image that fails to
  * load is silently skipped, so a broken logo never breaks the layout.
+ * Logos are drawn as-is (no frame, no background, never cropped); only the
+ * initials fallback gets `fallbackClassName` (its tile, border or shadow).
  */
 export function ProjectLogo({ project, logoUrl, className, fallbackClassName }) {
   const sources = useMemo(
@@ -40,7 +42,7 @@ export function ProjectLogo({ project, logoUrl, className, fallbackClassName }) 
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => setFailed({ key, count: failedCount + 1 })}
-      className={cn('shrink-0 object-cover', className)}
+      className={cn('shrink-0 object-contain', className)}
     />
   );
 }

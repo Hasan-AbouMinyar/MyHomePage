@@ -244,7 +244,7 @@ export const PROJECT_LOGO_BUCKET = 'project-logos';
 export const PROJECT_LOGO_MAX_BYTES = 1024 * 1024;
 export const PROJECT_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml'];
 
-const PROJECT_COLUMNS = 'id,name,github_url,description,local_path,logo_path,created_at,updated_at';
+const PROJECT_COLUMNS = 'id,name,github_url,extra_repos,description,local_path,logo_path,created_at,updated_at';
 
 export const fetchProjects = async (token) => {
   const params = new URLSearchParams({

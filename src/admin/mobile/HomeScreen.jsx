@@ -137,7 +137,7 @@ export function HomeScreen({ data, avatar, navigate, user }) {
               onClick={() => navigate('projects', project.id)}
               className="ios-press flex w-[9.5rem] shrink-0 snap-start flex-col items-start p-3.5 text-start"
             >
-              <ProjectLogo project={project} logoUrl={data.logoUrls[project.logo_path]} className="h-12 w-12 rounded-[14px] shadow-sm" fallbackClassName="bg-ios-fill text-ios-secondary" />
+              <ProjectLogo project={project} logoUrl={data.logoUrls[project.logo_path]} className="h-12 w-12 rounded-[14px]" fallbackClassName="bg-ios-fill text-ios-secondary shadow-sm" />
               <p className="mt-3 w-full truncate text-[15px] font-semibold" dir="auto">{project.name}</p>
               <p className="w-full truncate text-right text-[12px] text-ios-secondary" dir="ltr">{githubSlug(project.github_url) || '—'}</p>
             </IosCard>

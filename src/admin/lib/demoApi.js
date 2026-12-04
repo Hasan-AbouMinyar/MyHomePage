@@ -63,6 +63,7 @@ let projects = [
     id: 'demo-p3',
     name: 'نظام الموارد البشرية',
     github_url: 'https://github.com/Hasan-AbouMinyar/private-hr-system',
+    extra_repos: ['https://github.com/Hasan-AbouMinyar/private-hr-system-frontend'],
     description: 'نظام ERP داخلي (مستودع خاص) مع صلاحيات RBAC وسجل تدقيق.',
     local_path: '/Users/me/Projects/hr-system',
     logo_path: null,

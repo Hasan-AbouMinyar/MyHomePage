@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Check, ChevronLeft, Code2, Copy, FolderGit2, FolderOpen, Pencil, Plus, Star, Trash2, Wand2 } from 'lucide-react';
 import { FaGithub as Github } from 'react-icons/fa6';
 import { formatDate, formatNumber, formatRelative } from '../lib/format';
-import { fetchRepoInfo, githubSlug } from '../lib/github';
+import { fetchRepoInfo, githubSlug, projectRepos } from '../lib/github';
 import { ProjectLogo } from '../shared/ProjectLogo';
 import { ReadmeView } from '../shared/ReadmeView';
 import { useCopy, vscodeLink } from '../shared/useCopy';
@@ -30,7 +30,7 @@ export function ProjectsScreen({ data, avatar, navigate, onNew }) {
     const needle = query.trim().toLowerCase();
     if (!needle) return data.projects;
     return data.projects.filter((project) =>
-      [project.name, project.description, project.github_url, project.local_path]
+      [project.name, project.description, project.local_path, ...projectRepos(project)]
         .some((field) => String(field || '').toLowerCase().includes(needle))
     );
   }, [data.projects, query]);
@@ -60,8 +60,8 @@ export function ProjectsScreen({ data, avatar, navigate, onNew }) {
               <ProjectLogo
                 project={project}
                 logoUrl={data.logoUrls[project.logo_path]}
-                className="h-[60px] w-[60px] rounded-[16px] shadow-[0_4px_12px_-4px_rgb(0_0_0/0.25)]"
-                fallbackClassName="bg-ios-fill text-lg text-ios-secondary"
+                className="h-[60px] w-[60px] rounded-[16px]"
+                fallbackClassName="bg-ios-fill text-lg text-ios-secondary shadow-[0_4px_12px_-4px_rgb(0_0_0/0.25)]"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-2">
@@ -73,6 +73,7 @@ export function ProjectsScreen({ data, avatar, navigate, onNew }) {
                     <>
                       <Github className="me-1 inline h-3.5 w-3.5 -translate-y-px align-middle" />
                       {githubSlug(project.github_url)}
+                      {project.extra_repos?.length > 0 && ` +${project.extra_repos.length}`}
                     </>
                   ) : 'بدون مستودع'}
                 </p>
@@ -132,14 +133,18 @@ export function ProjectDetail({ project, data, onBack, onEdit }) {
   const [repo, setRepo] = useState(null);
   const { copied, copy } = useCopy();
   const vscode = vscodeLink(project.local_path);
+  const repos = projectRepos(project);
+  const [picked, setPicked] = useState(null);
+  const activeRepo = repos.includes(picked) ? picked : repos[0] || null;
 
   useEffect(() => {
     let cancelled = false;
-    if (project.github_url) fetchRepoInfo(project.github_url).then((info) => !cancelled && setRepo(info)).catch(() => {});
+    setRepo(null);
+    if (activeRepo) fetchRepoInfo(activeRepo).then((info) => !cancelled && setRepo(info)).catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [project.github_url]);
+  }, [activeRepo]);
 
   const remove = async () => {
     const result = await data.deleteProject(project);
@@ -168,16 +173,20 @@ export function ProjectDetail({ project, data, onBack, onEdit }) {
         <ProjectLogo
           project={project}
           logoUrl={data.logoUrls[project.logo_path]}
-          className="h-[104px] w-[104px] rounded-[26px] shadow-[0_16px_32px_-12px_rgb(0_0_0/0.35)]"
-          fallbackClassName="bg-ios-fill text-3xl text-ios-secondary"
+          className="h-[104px] w-[104px] rounded-[26px]"
+          fallbackClassName="bg-ios-fill text-3xl text-ios-secondary shadow-[0_16px_32px_-12px_rgb(0_0_0/0.35)]"
         />
         <h1 className="mt-5 max-w-full break-words text-[28px] font-bold leading-9" dir="auto">{project.name}</h1>
-        {project.github_url && <p className="mt-0.5 max-w-full truncate text-[15px] text-ios-secondary" dir="ltr">{githubSlug(project.github_url)}</p>}
+        {project.github_url && (
+          <p className="mt-0.5 max-w-full truncate text-[15px] text-ios-secondary" dir="ltr">
+            {repos.length > 1 ? `${repos.length} مستودعات` : githubSlug(project.github_url)}
+          </p>
+        )}
         {project.description && <p dir="auto" className="mt-3 max-w-full whitespace-pre-wrap break-words text-[16px] leading-7 text-ios-label/85">{project.description}</p>}
       </div>
 
       <div className="mt-6 flex gap-2.5 px-4">
-        {project.github_url && <QuickAction icon={Github} label="GitHub" href={project.github_url} />}
+        {activeRepo && <QuickAction icon={Github} label="GitHub" href={activeRepo} />}
         {project.local_path && <QuickAction icon={Copy} label={copied ? 'تم النسخ' : 'نسخ المسار'} active={Boolean(copied)} onClick={() => copy(project.local_path)} />}
         {vscode && <QuickAction icon={Code2} label="VS Code" href={vscode} />}
         <QuickAction icon={Pencil} label="تعديل" onClick={onEdit} />
@@ -200,10 +209,25 @@ export function ProjectDetail({ project, data, onBack, onEdit }) {
         )}
       </IosCard>
 
-      <p className="px-8 pb-2 pt-7 text-[13px] font-medium text-ios-secondary">README.md</p>
+      {repos.length > 1 && (
+        <div className="mt-4 flex gap-2 overflow-x-auto px-4 scrollbar-none" dir="ltr">
+          {repos.map((url) => (
+            <button
+              key={url}
+              type="button"
+              onClick={() => setPicked(url)}
+              className={`ios-press inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${url === activeRepo ? 'bg-ios-primary text-white' : 'bg-ios-label/[0.06] text-ios-secondary'}`}
+            >
+              <Github className="h-3.5 w-3.5" /> {githubSlug(url)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <p className="px-8 pb-2 pt-7 text-[13px] font-medium text-ios-secondary" dir="ltr">README.md{repos.length > 1 && ` · ${githubSlug(activeRepo)}`}</p>
       <IosCard className="mx-4 overflow-hidden p-5 [--readme-border:var(--ios-separator)] [--readme-code-bg:rgb(120_120_128/0.12)] [--readme-link:rgb(var(--ios-primary))]">
         <ReadmeView
-          githubUrl={project.github_url}
+          githubUrl={activeRepo}
           className="text-[15px]"
           renderLoading={() => (
             <div className="space-y-3">
@@ -262,8 +286,8 @@ export function ProjectFormSheet({ open, project, logoUrl, onClose, onSave, onSa
           <ProjectLogo
             project={{ name: form.values.name, github_url: form.values.github_url }}
             logoUrl={previewUrl}
-            className="h-[88px] w-[88px] rounded-[22px] shadow-[0_12px_28px_-12px_rgb(0_0_0/0.35)]"
-            fallbackClassName="lg-card text-2xl text-ios-secondary"
+            className="h-[88px] w-[88px] rounded-[22px]"
+            fallbackClassName="lg-card text-2xl text-ios-secondary shadow-[0_12px_28px_-12px_rgb(0_0_0/0.35)]"
           />
           <span className="lg absolute -bottom-1.5 -end-1.5 flex h-8 w-8 items-center justify-center rounded-full text-ios-primary">
             <Pencil className="h-4 w-4" strokeWidth={2.2} />
@@ -311,6 +335,20 @@ export function ProjectFormSheet({ open, project, logoUrl, onClose, onSave, onSa
             جلب
           </button>
         </div>
+      </IosFormSection>
+
+      <IosFormSection header="مستودعات إضافية" footer="اختياري. رابط في كل سطر، لما يكون المشروع مقسوم على أكثر من مستودع.">
+        <textarea
+          dir="ltr"
+          rows={2}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="https://github.com/org/backend"
+          value={form.values.extra_repos}
+          onChange={form.setField('extra_repos')}
+          className={`${iosFieldClass} resize-none text-left font-mono text-[15px] leading-6`}
+        />
       </IosFormSection>
 
       <IosFormSection header="المشروع">
