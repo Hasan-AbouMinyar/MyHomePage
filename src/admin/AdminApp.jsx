@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DirectionProvider } from '@radix-ui/react-direction';
+import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
   clearAdminSession,
   getStoredAdminSession,
+  isPasskeySupported,
 } from '../lib/supabaseApi';
+import { getPasskeyErrorMessage, isPasskeyCancelled } from './lib/errors';
 import { realApi } from './lib/realApi';
 import { useAdminData } from './lib/useAdminData';
 import { LoginScreen } from './LoginScreen';
@@ -52,7 +55,24 @@ function Dashboard({ session, api, onLogout, theme, toggleTheme }) {
   const isMobile = useIsMobile();
   const data = useAdminData({ session, api, onUnauthorized: onLogout });
   const user = session.admin_profile || session.user || {};
-  const shared = { data, user, onLogout, theme, toggleTheme };
+  const passkeys = isPasskeySupported();
+
+  useEffect(() => {
+    if (passkeys) api.warmPasskeys?.(session).catch(() => {});
+  }, [api, session, passkeys]);
+
+  const addPasskey = useCallback(async () => {
+    const id = toast.loading('جارٍ إضافة مفتاح المرور…');
+    try {
+      await api.registerPasskey(session);
+      toast.success('تمت إضافة مفتاح المرور. من الآن تقدر تدخل بيه من صفحة الدخول.', { id });
+    } catch (err) {
+      if (isPasskeyCancelled(err)) toast.dismiss(id);
+      else toast.error(getPasskeyErrorMessage(err), { id });
+    }
+  }, [api, session]);
+
+  const shared = { data, user, onLogout, theme, toggleTheme, onAddPasskey: passkeys ? addPasskey : null };
 
   return isMobile ? <MobileDashboard {...shared} /> : <DesktopDashboard {...shared} />;
 }

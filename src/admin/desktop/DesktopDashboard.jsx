@@ -11,7 +11,7 @@ import { ProjectDialog } from './ProjectDialog';
 import { ProjectsView } from './ProjectsView';
 import { SiteHeader } from './SiteHeader';
 
-export function DesktopDashboard({ data, user, onLogout, theme, toggleTheme }) {
+export function DesktopDashboard({ data, user, onLogout, onAddPasskey, theme, toggleTheme }) {
   const [route, navigate] = useHashRoute();
   const [dialog, setDialog] = useState({ open: false, project: null });
   const title = NAV_ITEMS.find((item) => item.key === route.view)?.title;
@@ -30,6 +30,7 @@ export function DesktopDashboard({ data, user, onLogout, theme, toggleTheme }) {
         theme={theme}
         toggleTheme={toggleTheme}
         onLogout={onLogout}
+        onAddPasskey={onAddPasskey}
         onNewProject={openNewProject}
       />
       <SidebarInset className="dark:md:border dark:md:border-white/10">

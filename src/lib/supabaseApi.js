@@ -127,6 +127,25 @@ export const createContactMessage = async ({ name, email, subject, message }) =>
   });
 };
 
+const toAdminSession = (session, fallbackEmail = '') => {
+  const userEmail = session.user?.email || fallbackEmail;
+  const expiresIn = Number(session.expires_in) || 3600;
+
+  return {
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    token_type: session.token_type,
+    expires_in: expiresIn,
+    user: session.user,
+    admin_profile: {
+      id: session.user?.id,
+      email: userEmail,
+      display_name: userEmail,
+    },
+    expires_at: Number(session.expires_at) || Math.floor(Date.now() / 1000) + expiresIn,
+  };
+};
+
 export const loginAdmin = async (email, password) => {
   const session = await supabaseRequest('/auth/v1/token?grant_type=password', {
     method: 'POST',
@@ -136,17 +155,70 @@ export const loginAdmin = async (email, password) => {
     },
   });
 
-  const userEmail = session.user?.email || email.trim().toLowerCase();
+  return toAdminSession(session, email.trim().toLowerCase());
+};
 
-  return {
-    ...session,
-    admin_profile: {
-      id: session.user?.id,
-      email: userEmail,
-      display_name: userEmail,
-    },
-    expires_at: Math.floor(Date.now() / 1000) + session.expires_in,
-  };
+// ── Passkeys (WebAuthn through Supabase Auth, still experimental there) ──
+// A separate in-memory client: it never persists or refreshes a session, it
+// only runs the WebAuthn ceremony and hands the session back to the app.
+let passkeyClient = null;
+let passkeySessionToken = '';
+
+export const isPasskeySupported = () =>
+  typeof window !== 'undefined' &&
+  typeof window.PublicKeyCredential === 'function' &&
+  Boolean(navigator.credentials);
+
+const getPasskeyClient = async () => {
+  ensureSupabaseConfigured();
+
+  if (!passkeyClient) {
+    const { createClient } = await import('@supabase/supabase-js');
+    passkeyClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storageKey: 'portfolio-admin-passkey',
+        experimental: { passkey: true },
+      },
+    });
+  }
+
+  return passkeyClient;
+};
+
+/**
+ * Loads the client (and, when signed in, hands it the session) ahead of the
+ * tap: Safari only shows the passkey sheet if it opens soon after the tap.
+ */
+export const warmPasskeys = async (session) => {
+  if (!isPasskeySupported()) return;
+  const client = await getPasskeyClient();
+  if (session?.access_token && session.access_token !== passkeySessionToken) {
+    const { error } = await client.auth.setSession({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+    });
+    if (error) throw error;
+    passkeySessionToken = session.access_token;
+  }
+};
+
+export const loginWithPasskey = async () => {
+  const client = await getPasskeyClient();
+  const { data, error } = await client.auth.signInWithPasskey();
+  if (error) throw error;
+  if (!data?.session) throw new Error('Passkey sign-in returned no session.');
+  return toAdminSession(data.session);
+};
+
+export const registerAdminPasskey = async (session) => {
+  await warmPasskeys(session);
+  const client = await getPasskeyClient();
+  const { data, error } = await client.auth.registerPasskey();
+  if (error) throw error;
+  return data;
 };
 
 export const saveAdminSession = (session) => {

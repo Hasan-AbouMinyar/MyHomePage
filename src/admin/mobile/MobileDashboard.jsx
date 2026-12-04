@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, LogOut, Moon, Plus, Sun } from 'lucide-react';
+import { ExternalLink, Fingerprint, LogOut, Moon, Plus, Sun } from 'lucide-react';
 import { AdminAvatar } from '../shared/AdminAvatar';
 import { NAV_ITEMS, useHashRoute } from '../lib/nav';
 import { IosActionSheet, IosTabbar } from './ios-ui';
@@ -33,7 +33,7 @@ function useMobileDocument() {
   }, []);
 }
 
-export function MobileDashboard({ data, user, onLogout, theme, toggleTheme }) {
+export function MobileDashboard({ data, user, onLogout, onAddPasskey, theme, toggleTheme }) {
   useMobileDocument();
   const [route, navigate] = useHashRoute();
   const [accountOpen, setAccountOpen] = useState(false);
@@ -105,6 +105,7 @@ export function MobileDashboard({ data, user, onLogout, theme, toggleTheme }) {
         )}
         actions={[
           { label: theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن', icon: theme === 'dark' ? Sun : Moon, onClick: toggleTheme },
+          ...(onAddPasskey ? [{ label: 'إضافة مفتاح مرور (Passkey)', icon: Fingerprint, onClick: onAddPasskey }] : []),
           { label: 'فتح الموقع', icon: ExternalLink, onClick: () => window.open('/', '_blank', 'noopener') },
           { label: 'تسجيل الخروج', icon: LogOut, destructive: true, onClick: onLogout },
         ]}

@@ -1,4 +1,4 @@
-import { ExternalLink, LogOut, Moon, MoreVertical, Plus, Sun } from 'lucide-react';
+import { ExternalLink, Fingerprint, LogOut, Moon, MoreVertical, Plus, Sun } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,7 +23,7 @@ import {
 import { AdminAvatar } from '../shared/AdminAvatar';
 import { NAV_ITEMS } from '../lib/nav';
 
-export function AppSidebar({ view, onNavigate, counts, user, theme, toggleTheme, onLogout, onNewProject, ...props }) {
+export function AppSidebar({ view, onNavigate, counts, user, theme, toggleTheme, onLogout, onAddPasskey, onNewProject, ...props }) {
   const name = user.display_name || user.email || 'المدير';
 
   return (
@@ -135,6 +135,12 @@ export function AppSidebar({ view, onNavigate, counts, user, theme, toggleTheme,
                   {theme === 'dark' ? <Sun /> : <Moon />}
                   {theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'}
                 </DropdownMenuItem>
+                {onAddPasskey && (
+                  <DropdownMenuItem onSelect={onAddPasskey}>
+                    <Fingerprint />
+                    إضافة مفتاح مرور (Passkey)
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={onLogout} className="text-destructive focus:text-destructive">
                   <LogOut className="rtl:rotate-180" />

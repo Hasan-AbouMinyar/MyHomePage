@@ -5,12 +5,14 @@ import {
   fetchContactMessages,
   fetchProjects,
   fetchPublicProfileForAdmin,
+  registerAdminPasskey,
   removeProjectLogos,
   signProjectLogos,
   updateMessageStatus,
   updateProject,
   updatePublicProfileLinks,
   uploadProjectLogo,
+  warmPasskeys,
 } from '../../lib/supabaseApi';
 
 export const realApi = {
@@ -26,4 +28,6 @@ export const realApi = {
   uploadLogo: uploadProjectLogo,
   signLogos: signProjectLogos,
   removeLogos: removeProjectLogos,
+  warmPasskeys,
+  registerPasskey: registerAdminPasskey,
 };

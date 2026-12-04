@@ -89,6 +89,8 @@ export const demoSession = {
 };
 
 export const demoApi = {
+  warmPasskeys: () => Promise.resolve(),
+  registerPasskey: () => wait({ id: 'demo-passkey' }),
   fetchMessages: () => wait(messages),
   updateMessageStatus: (id, status) => {
     messages = messages.map((m) => (m.id === id ? { ...m, status } : m));

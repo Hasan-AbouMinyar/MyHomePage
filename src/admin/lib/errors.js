@@ -30,3 +30,26 @@ export const getAdminErrorMessage = (error) => {
   }
   return adminText('actionError');
 };
+
+/** The user closed the passkey sheet (or it timed out): not worth an error. */
+export const isPasskeyCancelled = (error) => {
+  const text = `${error?.name || ''} ${error?.code || ''} ${error?.message || ''} ${error?.cause?.name || ''}`.toLowerCase();
+  return text.includes('notallowederror') || text.includes('aborterror') || text.includes('aborted') || text.includes('cancel');
+};
+
+export const getPasskeyErrorMessage = (error) => {
+  const text = `${error?.name || ''} ${error?.code || ''} ${error?.message || ''}`.toLowerCase();
+  if (text.includes('invalidstateerror') || text.includes('already registered') || text.includes('excluded')) {
+    return 'هذا الجهاز مسجّل عنده مفتاح مرور من قبل.';
+  }
+  if (text.includes('not supported') || text.includes('does not support')) {
+    return 'المتصفح هذا ما يدعمش مفاتيح المرور.';
+  }
+  if (text.includes('session') || error?.status === 401) {
+    return 'انتهت الجلسة. سجّل الدخول من جديد وبعدين أضف مفتاح المرور.';
+  }
+  if (text.includes('passkey') || text.includes('credential') || text.includes('webauthn') || error?.status === 400 || error?.status === 404) {
+    return 'تعذّر التحقق بمفتاح المرور. جرّب مرة ثانية أو ادخل بكلمة المرور.';
+  }
+  return getAdminErrorMessage(error);
+};

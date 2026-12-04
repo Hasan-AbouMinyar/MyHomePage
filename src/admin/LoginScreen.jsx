@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, LogIn, Moon, Sun } from 'lucide-react';
+import { Eye, EyeOff, Fingerprint, LogIn, Moon, Sun } from 'lucide-react';
 import loginDarkImage from '../assets/login-dark.jpg';
 import loginLightImage from '../assets/login-light.jpg';
 import {
   getSupabaseConfigStatus,
+  isPasskeySupported,
   loginAdmin,
+  loginWithPasskey,
   saveAdminSession,
+  warmPasskeys,
 } from '../lib/supabaseApi';
 import {
   clearRateLimit,
@@ -15,7 +18,7 @@ import {
   getRateLimitStatus,
   recordRateLimitAttempt,
 } from '../lib/security';
-import { adminText as t, getAdminErrorMessage } from './lib/errors';
+import { adminText as t, getAdminErrorMessage, getPasskeyErrorMessage, isPasskeyCancelled } from './lib/errors';
 
 const inputClass =
   'h-12 w-full rounded-xl border border-zinc-200 bg-white px-4 text-left text-base text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/10 dark:focus:border-white dark:focus:ring-white/15 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white';
@@ -25,6 +28,26 @@ export function LoginScreen({ theme, toggleTheme, onLogin }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const passkeys = isPasskeySupported() && getSupabaseConfigStatus().configured;
+
+  useEffect(() => {
+    if (passkeys) warmPasskeys().catch(() => {});
+  }, [passkeys]);
+
+  const handlePasskey = async () => {
+    setError('');
+    setPasskeyLoading(true);
+    try {
+      const session = await loginWithPasskey();
+      saveAdminSession(session);
+      onLogin(session);
+    } catch (err) {
+      if (!isPasskeyCancelled(err)) setError(getPasskeyErrorMessage(err));
+    } finally {
+      setPasskeyLoading(false);
+    }
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -150,6 +173,25 @@ export function LoginScreen({ theme, toggleTheme, onLogin }) {
               <LogIn className="h-4 w-4 rtl:rotate-180" />
               {loading ? t('signingIn') : t('signIn')}
             </button>
+
+            {passkeys && (
+              <>
+                <div className="my-4 flex items-center gap-3 text-[13px] text-zinc-400" aria-hidden="true">
+                  <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+                  أو
+                  <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+                </div>
+                <button
+                  type="button"
+                  onClick={handlePasskey}
+                  disabled={passkeyLoading || loading}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white text-[15px] font-semibold text-zinc-900 active:opacity-60 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                >
+                  <Fingerprint className="h-[18px] w-[18px]" />
+                  {passkeyLoading ? 'جارٍ التحقق…' : 'الدخول بمفتاح المرور (Passkey)'}
+                </button>
+              </>
+            )}
           </form>
 
           <div className="relative hidden min-h-[620px] overflow-hidden bg-black md:block">
