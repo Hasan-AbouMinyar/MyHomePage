@@ -85,6 +85,7 @@ const sanitizeReadme = (html, { owner, repo }) => {
       const name = attr.name.toLowerCase();
       // Browsers ignore whitespace/control characters inside a URL scheme,
       // so "java\tscript:" must be caught as "javascript:".
+      // eslint-disable-next-line no-control-regex -- stripping control characters is the point
       const value = attr.value.toLowerCase().replace(/[\s\u0000-\u001f]+/g, '');
       if (name.startsWith('on') || name === 'style' || name === 'srcdoc') node.removeAttribute(attr.name);
       if ((name === 'href' || name === 'src' || name === 'xlink:href') && /^(javascript|vbscript|data):/.test(value) && !/^data:image\//.test(value)) {
