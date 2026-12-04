@@ -3,6 +3,34 @@
 
 create extension if not exists pgcrypto;
 
+-- Who may use the admin dashboard. Being signed in is NOT enough: anyone can
+-- create an account through Supabase Auth when sign-ups are on, so every
+-- private policy below checks this list through public.is_admin().
+create table if not exists public.admin_users (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.admin_users enable row level security;
+revoke all on public.admin_users from anon, authenticated;
+
+insert into public.admin_users (user_id)
+select id from auth.users where lower(email) = 'h.abouminyar@gmail.com'
+on conflict (user_id) do nothing;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.admin_users where user_id = (select auth.uid()));
+$$;
+
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
 -- Public digital business card data. This is deliberately separate from the
 -- portfolio UI: both properties can read the same profile record without
 -- duplicating personal/contact information in their front-end source code.
@@ -48,7 +76,7 @@ grant select on public.public_profile to anon, authenticated;
 
 drop policy if exists "public_profile_update_authenticated" on public.public_profile;
 create policy "public_profile_update_authenticated" on public.public_profile
-for update to authenticated using (true) with check (true);
+for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 grant update on public.public_profile to authenticated;
 
 create table if not exists public.contact_messages (
@@ -193,22 +221,22 @@ create policy "contact_messages_select_authenticated"
 on public.contact_messages
 for select
 to authenticated
-using (true);
+using ((select public.is_admin()));
 
 drop policy if exists "contact_messages_update_authenticated" on public.contact_messages;
 create policy "contact_messages_update_authenticated"
 on public.contact_messages
 for update
 to authenticated
-using (true)
-with check (true);
+using ((select public.is_admin()))
+with check ((select public.is_admin()));
 
 drop policy if exists "contact_messages_delete_authenticated" on public.contact_messages;
 create policy "contact_messages_delete_authenticated"
 on public.contact_messages
 for delete
 to authenticated
-using (true);
+using ((select public.is_admin()));
 
 grant usage on schema public to anon, authenticated;
 grant insert on public.contact_messages to anon, authenticated;
@@ -322,19 +350,19 @@ alter table public.admin_projects enable row level security;
 -- re-evaluated for every row the policy checks.
 drop policy if exists "admin_projects_owner_select" on public.admin_projects;
 create policy "admin_projects_owner_select" on public.admin_projects
-for select to authenticated using (owner_id = (select auth.uid()));
+for select to authenticated using (owner_id = (select auth.uid()) and (select public.is_admin()));
 
 drop policy if exists "admin_projects_owner_insert" on public.admin_projects;
 create policy "admin_projects_owner_insert" on public.admin_projects
-for insert to authenticated with check (owner_id = (select auth.uid()));
+for insert to authenticated with check (owner_id = (select auth.uid()) and (select public.is_admin()));
 
 drop policy if exists "admin_projects_owner_update" on public.admin_projects;
 create policy "admin_projects_owner_update" on public.admin_projects
-for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+for update to authenticated using (owner_id = (select auth.uid()) and (select public.is_admin())) with check (owner_id = (select auth.uid()) and (select public.is_admin()));
 
 drop policy if exists "admin_projects_owner_delete" on public.admin_projects;
 create policy "admin_projects_owner_delete" on public.admin_projects
-for delete to authenticated using (owner_id = (select auth.uid()));
+for delete to authenticated using (owner_id = (select auth.uid()) and (select public.is_admin()));
 
 revoke all on public.admin_projects from anon;
 grant select, insert, update, delete on public.admin_projects to authenticated;
@@ -355,20 +383,20 @@ set public = excluded.public,
 drop policy if exists "project_logos_owner_select" on storage.objects;
 create policy "project_logos_owner_select" on storage.objects
 for select to authenticated
-using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_admin()));
 
 drop policy if exists "project_logos_owner_insert" on storage.objects;
 create policy "project_logos_owner_insert" on storage.objects
 for insert to authenticated
-with check (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+with check (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_admin()));
 
 drop policy if exists "project_logos_owner_update" on storage.objects;
 create policy "project_logos_owner_update" on storage.objects
 for update to authenticated
-using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text)
-with check (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_admin()))
+with check (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_admin()));
 
 drop policy if exists "project_logos_owner_delete" on storage.objects;
 create policy "project_logos_owner_delete" on storage.objects
 for delete to authenticated
-using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+using (bucket_id = 'project-logos' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_admin()));

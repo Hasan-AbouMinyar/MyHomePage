@@ -83,7 +83,9 @@ const sanitizeReadme = (html, { owner, repo }) => {
   root.querySelectorAll('*').forEach((node) => {
     [...node.attributes].forEach((attr) => {
       const name = attr.name.toLowerCase();
-      const value = attr.value.trim().toLowerCase();
+      // Browsers ignore whitespace/control characters inside a URL scheme,
+      // so "java\tscript:" must be caught as "javascript:".
+      const value = attr.value.toLowerCase().replace(/[\s\u0000-\u001f]+/g, '');
       if (name.startsWith('on') || name === 'style' || name === 'srcdoc') node.removeAttribute(attr.name);
       if ((name === 'href' || name === 'src' || name === 'xlink:href') && /^(javascript|vbscript|data):/.test(value) && !/^data:image\//.test(value)) {
         node.removeAttribute(attr.name);
