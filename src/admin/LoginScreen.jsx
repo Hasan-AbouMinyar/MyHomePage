@@ -18,7 +18,7 @@ import {
 import { adminText as t, getAdminErrorMessage } from './lib/errors';
 
 const inputClass =
-  'h-12 w-full rounded-xl border border-zinc-200 bg-white px-4 text-left text-[15px] text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/10 dark:focus:border-white dark:focus:ring-white/15 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white';
+  'h-12 w-full rounded-xl border border-zinc-200 bg-white px-4 text-left text-base text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/10 dark:focus:border-white dark:focus:ring-white/15 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white';
 
 export function LoginScreen({ theme, toggleTheme, onLogin }) {
   const [form, setForm] = useState({ email: '', password: '' });

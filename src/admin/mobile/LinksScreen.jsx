@@ -94,7 +94,7 @@ export function LinksScreen({ data, avatar }) {
                     inputMode="url"
                     autoCapitalize="none"
                     spellCheck={false}
-                    className="block w-full truncate bg-transparent text-right text-[14px] leading-5 text-ios-secondary outline-none focus:text-left focus:text-ios-label"
+                    className="block w-full truncate bg-transparent text-right text-base leading-5 text-ios-secondary outline-none focus:text-left focus:text-ios-label"
                   />
                 </div>
               </div>

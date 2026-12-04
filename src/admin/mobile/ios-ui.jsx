@@ -213,7 +213,7 @@ export function IosSelect({ value, onChange, options, className, children, ...pr
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+        className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-base opacity-0"
         {...props}
       >
         {options.map(([optionValue, label]) => <option key={optionValue} value={optionValue}>{label}</option>)}

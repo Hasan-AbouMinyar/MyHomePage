@@ -347,7 +347,7 @@ export function ProjectFormSheet({ open, project, logoUrl, onClose, onSave, onSa
           placeholder="https://github.com/org/backend"
           value={form.values.extra_repos}
           onChange={form.setField('extra_repos')}
-          className={`${iosFieldClass} resize-none text-left font-mono text-[15px] leading-6`}
+          className={`${iosFieldClass} resize-none text-left font-mono text-base leading-6`}
         />
       </IosFormSection>
 
@@ -375,7 +375,7 @@ export function ProjectFormSheet({ open, project, logoUrl, onClose, onSave, onSa
           maxLength={500}
           value={form.values.local_path}
           onChange={form.setField('local_path')}
-          className={`${iosFieldClass} text-left font-mono text-[15px]`}
+          className={`${iosFieldClass} text-left font-mono text-base`}
         />
       </IosFormSection>
 
